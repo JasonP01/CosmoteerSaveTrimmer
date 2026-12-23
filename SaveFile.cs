@@ -1,11 +1,12 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace CosmoteerSaveTrimmer;
 
 public sealed class SaveFile
 {
-    private static readonly byte[] Header = "COSMOSAVE"u8.ToArray();
+    private static readonly byte[] Header = Encoding.ASCII.GetBytes("COSMOSAVE");
     private const string Extension = ".savedgame";
 
     public required string Path { get; init; }
@@ -84,7 +85,7 @@ public sealed class SaveFile
         {
             using (var file = File.Create(unfinished))
             {
-                file.Write(Header);
+                file.Write(Header, 0, Header.Length);
                 info.Write(file);
                 using var zip = new GZipStream(file, CompressionLevel.Optimal);
                 using var buffer = new BufferedStream(zip, 1 << 16);
@@ -104,9 +105,9 @@ public sealed class SaveFile
     {
         using var file = File.OpenRead(path);
         var header = new byte[Header.Length];
-        if (file.ReadAtLeast(header, header.Length, false) < header.Length || !header.AsSpan(0, 5).SequenceEqual(Header.AsSpan(0, 5)))
+        if (file.Read(header, 0, header.Length) < header.Length || !header.Take(5).SequenceEqual(Header.Take(5)))
             throw new InvalidDataException("This isn't a Cosmoteer save.");
-        if (!header.AsSpan().SequenceEqual(Header))
+        if (!header.SequenceEqual(Header))
             throw new InvalidDataException("This save is from an old version of the game. Load it in the game and save it again first.");
 
         var info = SaveNode.Read(file);
@@ -133,7 +134,7 @@ public sealed class SaveFile
         {
             if (entry.Find("Value")?["ShipData"] is not { } data || !JunkFinder.IsPacked(data)) return;
             var raw = JunkFinder.Unpack(data.Data);
-            var packed = JunkFinder.Pack(s => s.Write(raw), CompressionLevel.SmallestSize);
+            var packed = JunkFinder.Pack(s => s.Write(raw, 0, raw.Length), CompressionLevel.Optimal);
             if (packed.Length < data.Data.Length) data.Data = packed;
         });
     }
@@ -142,13 +143,21 @@ public sealed class SaveFile
     // and crash if any of that crew is on your ships by now. This also repairs saves trimmed without new seeds.
     private static void NewSeeds(SaveNode state, HashSet<SaveNode> stored)
     {
+        using var random = RandomNumberGenerator.Create();
         foreach (var entry in state.Find("GameMode", "NodeData")!.Items)
         {
             var node = entry["Key"]!.Target;
             if (stored.Contains(node)) continue;
-            node["SimSeed"]!.Data = RandomNumberGenerator.GetBytes(sizeof(ulong));
-            entry["Value"]!["RandomSeed"]!.Data = RandomNumberGenerator.GetBytes(sizeof(ulong));
+            node["SimSeed"]!.Data = Seed(random);
+            entry["Value"]!["RandomSeed"]!.Data = Seed(random);
         }
+    }
+
+    private static byte[] Seed(RandomNumberGenerator random)
+    {
+        var seed = new byte[sizeof(ulong)];
+        random.GetBytes(seed);
+        return seed;
     }
 
     private static void FindMissionSectors(SaveNode? missions, HashSet<int> found)
@@ -169,7 +178,7 @@ public sealed class SaveFile
     }
 
     private static string Strongest(SaveNode? factions) =>
-        factions?.Items.MaxBy(f => f["Value"] is { Data.Length: 4 } strength ? BitConverter.ToSingle(strength.Data) : 0)?["Key"]?.Text ?? "";
+        factions?.Items.OrderByDescending(f => f["Value"] is { Data.Length: 4 } strength ? BitConverter.ToSingle(strength.Data, 0) : 0).FirstOrDefault()?["Key"]?.Text ?? "";
 
     private static long PackedSize(IEnumerable<SaveNode> nodes) =>
         JunkFinder.Pack(s => { foreach (var node in nodes) node.Write(s); }, CompressionLevel.Optimal).Length;

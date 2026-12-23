@@ -6,7 +6,7 @@ namespace CosmoteerSaveTrimmer;
 
 public sealed record JunkEntry(Junk Kind, SaveNode List, SaveNode Entry, int Id);
 
-public static partial class JunkFinder
+public static class JunkFinder
 {
     public const int ScrapParts = 20;
     // The smallest asteroids the game makes are 100 tiles, so anything below that broke off something.
@@ -80,18 +80,18 @@ public static partial class JunkFinder
     }
 
     private static int Tiles(SaveNode part) =>
-        PartSize().Match(part["RulesID"]?.Text ?? "") is { Success: true } size ? int.Parse(size.Groups[1].Value) * int.Parse(size.Groups[2].Value) : 1;
+        PartSize.Match(part["RulesID"]?.Text ?? "") is { Success: true } size ? int.Parse(size.Groups[1].Value) * int.Parse(size.Groups[2].Value) : 1;
 
-    [GeneratedRegex(@"_(\d+)x(\d+)")]
-    private static partial Regex PartSize();
+    private static readonly Regex PartSize = new(@"_(\d+)x(\d+)", RegexOptions.Compiled);
 
     private static int Id(SaveNode node) => (node["UniqueID"] ?? node["ReservedObjectID"])?.Int ?? 0;
 
     private static void Reach(SaveNode from, HashSet<SaveNode> skip, HashSet<SaveNode> reached, HashSet<int> ids)
     {
         var left = new Stack<(SaveNode Node, bool InList)>([(from, false)]);
-        while (left.TryPop(out var next))
+        while (left.Count > 0)
         {
+            var next = left.Pop();
             // An entry's own place in its list doesn't count as something using it.
             if (next.InList && skip.Contains(next.Node) || !reached.Add(next.Node)) continue;
             if (next.Node.Data.Length == 4 && next.Node.Int != 0) ids.Add(next.Node.Int);
@@ -104,15 +104,16 @@ public static partial class JunkFinder
     {
         var seen = new HashSet<SaveNode>();
         var left = new Stack<SaveNode>([entry]);
-        while (left.TryPop(out var node))
+        while (left.Count > 0)
         {
+            var node = left.Pop();
             if (!seen.Add(node)) continue;
             yield return node;
             foreach (var child in node.Children) left.Push(child);
         }
     }
 
-    public static bool IsPacked(SaveNode? node) => node?.Data is [0x1f, 0x8b, ..];
+    public static bool IsPacked(SaveNode? node) => node?.Data is { Length: > 2 } data && data[0] == 0x1f && data[1] == 0x8b;
 
     public static SaveNode? Unpack(SaveNode? node) => IsPacked(node) ? SaveNode.Read(new MemoryStream(Unpack(node!.Data))) : null;
 

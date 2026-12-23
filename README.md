@@ -2,7 +2,7 @@
 
 Makes Cosmoteer career saves smaller. It shows your galaxy map, and you pick which visited sectors to delete and which debris to clean out of the ones you keep.
 
-Works with saves from Cosmoteer **0.30.4c**. It's a normal Windows app: it doesn't need the game, a mod or a server.
+Works with saves from Cosmoteer **0.30.4c**. It's one small Windows app with nothing to install, and it doesn't need the game, a mod or a server.
 
 ## Why saves get so big
 
@@ -11,16 +11,15 @@ The game keeps every sector you've visited, down to the last scrap. After a long
 | Save | Before | After | What was removed |
 | --- | --- | --- | --- |
 | Late career, one sector | 7.3 MB | 1.9 MB | All debris; every sector kept |
-| Early career, two sectors | 5.0 MB | 3.8 MB | Items, scraps and asteroid pieces; both sectors kept |
+| Early career, two sectors | 5.0 MB | 3.9 MB | Items, scraps and asteroid pieces; both sectors kept |
 | The same early save | 5.0 MB | 1.7 MB | All debris and the old sector |
 
 ## Use
 
-1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) if you don't have it.
-2. Download `CosmoteerSaveTrimmer.exe` from the [latest release](../../releases/latest) and run it.
-3. Open a save, or drag one onto the window.
-4. Click a sector on the map to see what's in it, then tick what should go. Right-click a sector to mark it for deletion. Drag to move the map and scroll to zoom.
-5. Choose **Save a trimmed copy**. The copy appears next to the original with `_trimmed` in its name, ready to load in the game.
+1. Download `CosmoteerSaveTrimmer.exe` from the [latest release](../../releases/latest) and run it. It works on Windows 11 and on Windows 10 from version 1903. The app isn't signed, so Windows may warn you the first time.
+2. Open a save, or drag one onto the window.
+3. Click a sector on the map to see what's in it, then tick what should go. Right-click a sector to mark it for deletion. Drag to move the map and scroll to zoom.
+4. Choose **Save a trimmed copy**. The copy appears next to the original with `_trimmed` in its name, ready to load in the game.
 
 Your original save is only ever read, never changed.
 
@@ -46,10 +45,10 @@ Your original save is only ever read, never changed.
 - **Some things are always kept:** the current sector, sectors with your ships or crew or an active mission, wrecks with crew in them, and any debris the rest of the save still refers to.
 - **Ships from mods:** wrecks of ship types that a mod added are left alone.
 - **It can fix a crash.** The game builds sectors from a seed. If a sector was deleted from a save without changing its seed, going back there can crash the game once you have crew from it. Deleted sectors get a new seed here, and so do sectors that another tool removed earlier.
-- **Large saves need memory:** about 1.5 GB for a 7 MB save.
+- **Large saves need memory:** about 1 GB for a 7 MB save.
 
 ## Build
 
-Install the .NET 10 SDK and run `build.bat`. The app ends up in `dist`.
+Install the .NET 10 SDK and run `build.bat`. The app ends up in `dist`. It targets .NET Framework 4.8, which Windows already includes; the SDK is only needed to build it.
 
 This is an unofficial project and isn't affiliated with Walternate Realities.

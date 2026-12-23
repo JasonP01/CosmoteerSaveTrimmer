@@ -74,7 +74,7 @@ public sealed class MapView : Control
     {
         var p = ToMap(mouse);
         var reach = Math.Max(1.2f, 14 * DeviceDpi / 96f / _scale);
-        return _sectors.Select(s => (Sector: s, Distance: MathF.Sqrt(MathF.Pow(s.Location.X - p.X, 2) + MathF.Pow(s.Location.Y - p.Y, 2))))
+        return _sectors.Select(s => (Sector: s, Distance: Math.Sqrt(Math.Pow(s.Location.X - p.X, 2) + Math.Pow(s.Location.Y - p.Y, 2))))
             .Where(s => s.Distance < reach).OrderBy(s => s.Distance).FirstOrDefault().Sector;
     }
 
@@ -86,7 +86,7 @@ public sealed class MapView : Control
         g.DrawImageUnscaled(_background, 0, 0);
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
-        var beat = (MathF.Sin(Environment.TickCount64 % 1000 / 1000f * MathF.Tau) + 1) / 2;
+        var beat = (float)(Math.Sin(DateTime.Now.Millisecond / 1000.0 * Math.PI * 2) + 1) / 2;
         if (_sectors.Find(s => s.IsCurrent) is { } current) Ring(g, current, 0.8f + beat * 0.2f, Color.FromArgb(255 - (int)(beat * 38), Color.White), 0.12f);
         if (Selected is { } selected) Ring(g, selected, 1.15f, Picked, 0.1f);
         if (_hovered is { } hovered && hovered != Selected) Ring(g, hovered, 1.15f, Color.FromArgb(120, Picked), 0.08f);
@@ -112,7 +112,7 @@ public sealed class MapView : Control
         for (var i = 0; i < Width * Height / 2500; i++)
         {
             using var star = new SolidBrush(Color.FromArgb(random.Next(30, 170), 200, 215, 255));
-            var size = random.NextSingle() * 1.6f + 0.4f;
+            var size = (float)random.NextDouble() * 1.6f + 0.4f;
             g.FillEllipse(star, random.Next(Width), random.Next(Height), size, size);
         }
 
@@ -142,7 +142,7 @@ public sealed class MapView : Control
             }
         }
 
-        var zoom = Math.Clamp(_scale / 14, 0.75f, 1.5f);
+        var zoom = Math.Min(Math.Max(_scale / 14, 0.75f), 1.5f);
         using var name = new Font("Segoe UI Semibold", 8.5f * zoom);
         using var detail = new Font("Segoe UI", 7.5f * zoom);
         using var shadow = new SolidBrush(Color.FromArgb(200, 0, 0, 0));
@@ -203,7 +203,7 @@ public sealed class MapView : Control
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         var before = ToMap(e.Location);
-        _scale = Math.Clamp(_scale * MathF.Pow(1.2f, e.Delta / 120f), _fitScale * 0.6f, _fitScale * 8);
+        _scale = Math.Min(Math.Max(_scale * (float)Math.Pow(1.2, e.Delta / 120.0), _fitScale * 0.6f), _fitScale * 8);
         var after = ToMap(e.Location);
         _center = new(_center.X + before.X - after.X, _center.Y + before.Y - after.Y);
         Redraw();

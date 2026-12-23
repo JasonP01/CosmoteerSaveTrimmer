@@ -30,6 +30,10 @@ public sealed class MainForm : Form
 
     public MainForm(string? path)
     {
+        // Scaling for the display's DPI only reaches controls that exist when layout resumes.
+        SuspendLayout();
+        Theme.Apply(this);
+        Theme.DarkScrollBars(_side);
         Text = "Cosmoteer Save Trimmer";
         AutoScaleDimensions = new(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -60,6 +64,8 @@ public sealed class MainForm : Form
         DragDrop += (_, e) => Open(Dropped(e)!);
         Shown += (_, _) => { if (path != null) Open(path); };
         ShowSector();
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     private List<Sector> Visited => _file?.Sectors.FindAll(s => s.IsVisited) ?? [];
@@ -92,14 +98,9 @@ public sealed class MainForm : Form
         {
             var progress = new Progress<string>(t => _total.Text = t);
             var target = await Task.Run(() => _file!.Trim(((IProgress<string>)progress).Report));
-            var show = new TaskDialogCommandLinkButton("Show it in its folder");
-            var page = new TaskDialogPage
-            {
-                Caption = Text, Icon = TaskDialogIcon.Information, Heading = $"Saved as {Path.GetFileNameWithoutExtension(target)}",
-                Text = $"{Megabytes(_file!.Size)} is now {Megabytes(new FileInfo(target).Length)}. Your original save wasn't changed.",
-                Buttons = { show, TaskDialogButton.OK }, DefaultButton = TaskDialogButton.OK,
-            };
-            if (TaskDialog.ShowDialog(this, page) == show) Process.Start("explorer.exe", $"/select,\"{target}\"");
+            var text = $"{Megabytes(_file!.Size)} is now {Megabytes(new FileInfo(target).Length)}. Your original save wasn't changed.";
+            if (DarkMessage.Show(this, $"Saved as {Path.GetFileNameWithoutExtension(target)}", text, "Show it in its folder"))
+                Process.Start("explorer.exe", $"/select,\"{target}\"")?.Dispose();
         });
     }
 
@@ -116,7 +117,7 @@ public sealed class MainForm : Form
         }
         catch (Exception e)
         {
-            MessageBox.Show(this, e is InvalidDataException ? e.Message : $"That didn't work: {e.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            DarkMessage.Show(this, "That didn't work", e.Message);
         }
         finally
         {
@@ -147,7 +148,7 @@ public sealed class MainForm : Form
         for (var i = 0; i < Kinds.Length; i++)
         {
             var (kind, text) = Kinds[i];
-            var found = sector?.Found.GetValueOrDefault(kind) ?? default;
+            var found = sector != null && sector.Found.TryGetValue(kind, out var junk) ? junk : default;
             _clean[i].Visible = sector?.IsVisited == true;
             _clean[i].Enabled = found.Count > 0 && !sector!.Delete;
             _clean[i].Checked = sector != null && (sector.Clean & kind) != 0;
@@ -164,7 +165,7 @@ public sealed class MainForm : Form
 
     private static IEnumerable<string> Describe(Sector sector)
     {
-        if (sector.Kind.Length > 0) yield return $"Type: {char.ToUpper(sector.Kind[0])}{sector.Kind[1..].Replace('_', ' ')}";
+        if (sector.Kind.Length > 0) yield return $"Type: {char.ToUpper(sector.Kind[0])}{sector.Kind.Substring(1).Replace('_', ' ')}";
         if (sector.Tier.Length > 0) yield return $"Tier: {sector.Tier}";
         yield return sector.IsVisited ? $"Size in the save: {Megabytes(sector.Size)}" : "Not visited, so it takes no space";
         if (sector is { IsVisited: true, KeepReason: { } reason }) yield return $"{reason}, so it can't be deleted";
@@ -172,7 +173,7 @@ public sealed class MainForm : Form
 
     public static string Megabytes(long bytes) => bytes < 100_000 ? $"{bytes / 1000.0:0} KB" : $"{bytes / 1e6:0.0} MB";
 
-    private static Label Note() => new() { AutoSize = true, MaximumSize = new(300, 0), Margin = new(4, 4, 4, 12), ForeColor = Color.FromArgb(185, 190, 200) };
-    private static CheckBox Check(string text) => new() { Text = text, AutoCheck = true, AutoSize = true, Margin = new(6, 4, 4, 6) };
-    private static Button Button(string text) => new() { Text = text, Width = 306, Height = 34, Margin = new(4, 6, 4, 4) };
+    private static Label Note() => new() { AutoSize = true, MaximumSize = new(300, 0), Margin = new(4, 4, 4, 12), ForeColor = Theme.Muted };
+    private static CheckBox Check(string text) => new DarkCheckBox { Text = text, AutoCheck = true, AutoSize = true, Margin = new(6, 4, 4, 6) };
+    private static Button Button(string text) => new DarkButton { Text = text, Width = 306, Height = 34, Margin = new(4, 6, 4, 4) };
 }

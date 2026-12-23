@@ -45,9 +45,9 @@ public sealed class SaveNode
         return node?.Target;
     }
 
-    public int Int => Data.Length == 4 ? BitConverter.ToInt32(Data) : 0;
+    public int Int => Data.Length == 4 ? BitConverter.ToInt32(Data, 0) : 0;
     public string Text => Data.Length == 0 ? "" : new BinaryReader(new MemoryStream(Data)).ReadString();
-    public PointF Point => Data.Length == 8 ? new(BitConverter.ToSingle(Data), BitConverter.ToSingle(Data, 4)) : default;
+    public PointF Point => Data.Length == 8 ? new(BitConverter.ToSingle(Data, 0), BitConverter.ToSingle(Data, 4)) : default;
 
     public static SaveNode Read(Stream stream)
     {
