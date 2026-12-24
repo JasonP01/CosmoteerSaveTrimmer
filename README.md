@@ -1,3 +1,5 @@
+Disclaimer: This project was Assisted by Claude, all outputs were human reviewed
+
 # Cosmoteer Save Trimmer
 
 Makes Cosmoteer career saves smaller. It shows your galaxy map, and you pick which visited sectors to delete and which debris to clean out of the ones you keep.
@@ -16,7 +18,7 @@ The game keeps every sector you've visited, down to the last scrap. After a long
 
 ## Use
 
-1. Download `CosmoteerSaveTrimmer.exe` from the [latest release](../../releases/latest) and run it. It works on Windows 11 and on Windows 10 from version 1903. The app isn't signed, so Windows may warn you the first time.
+1. Download `CosmoteerSaveTrimmer.exe` from the [latest release](../../releases/latest) and run it. It works on Windows 11 and on Windows 10 from version 1903. If Windows shows a blue "Windows protected your PC" window, click **More info → Run anyway**. It shows that because the file isn't signed: signing costs money, and this is a free project.
 2. Open a save, or drag one onto the window.
 3. Click a sector on the map to see what's in it, then tick what should go. Right-click a sector to mark it for deletion. Drag to move the map and scroll to zoom.
 4. Choose **Save a trimmed copy**. The copy appears next to the original with `_trimmed` in its name, ready to load in the game.
@@ -49,6 +51,6 @@ Your original save is only ever read, never changed.
 
 ## Build
 
-Install the .NET 10 SDK and run `build.bat`. The app ends up in `dist`. It targets .NET Framework 4.8, which Windows already includes; the SDK is only needed to build it.
+Install the .NET 10 SDK and run `build.bat`. The app ends up in `dist`. GitHub builds and publishes the releases by itself when a version tag is pushed. It targets .NET Framework 4.8, which Windows already includes; the SDK is only needed to build it.
 
 This is an unofficial project and isn't affiliated with Walternate Realities.
