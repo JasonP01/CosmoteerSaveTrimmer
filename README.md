@@ -2,7 +2,7 @@
 
 Makes Cosmoteer career saves smaller. It shows your galaxy map, and you pick which visited sectors to delete and which debris to clean out of the ones you keep.
 
-Works with saves from Cosmoteer **0.30.4c**. It's one small Windows app with nothing to install, and it doesn't need the game, a mod or a server.
+Works with saves from Cosmoteer **0.30.5a**, **0.30.4c** and **0.30.3d**. It's one small Windows app with nothing to install, and it doesn't need the game, a mod or a server.
 
 ## Why saves get so big
 
